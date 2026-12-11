@@ -1,11 +1,11 @@
 {
   "version": "v2.14.1",
-  "buildDate": "2026-12-09",
+  "buildDate": "2026-12-10",
   "totals": {
-    "driveCount": 97,
-    "totalDist": 3247.8,
-    "totalDur": 204389.0,
-    "totalFuel": 94.195,
+    "driveCount": 99,
+    "totalDist": 3371.7,
+    "totalDur": 211127.0,
+    "totalFuel": 97.744,
     "maxEverSpeed": 100.4,
     "maxEverRpm": 5859.0,
     "vin": "3VW5T7AU2GM058168",
@@ -787,6 +787,22 @@
       "startTime": "16:45:59",
       "distance": 1.052,
       "duration": 334.7
+    },
+    {
+      "id": "obd_fusion_2026_12_04_07_44",
+      "name": "OBD Fusion 2026-12-04 07:44",
+      "date": "2026-12-04",
+      "startTime": "07:44:13",
+      "distance": 123.413,
+      "duration": 6648.0
+    },
+    {
+      "id": "obd_fusion_2026_12_10_17_05",
+      "name": "OBD Fusion 2026-12-10 17:05",
+      "date": "2026-12-10",
+      "startTime": "17:05:06",
+      "distance": 0.486,
+      "duration": 90.1
     }
   ]
 }

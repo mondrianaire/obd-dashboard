@@ -1419,7 +1419,7 @@ body.perf-mode .sb-stats .n{color:var(--perf-cyan);}
       </section>
 
 
-  <div class="version-badge" title="Dashboard build">v2.15 · build 2026-12-25 · 101 drives</div>
+  <div class="version-badge" title="Dashboard build">v2.16 · build 2026-12-25 · 101 drives</div>
 
   <footer class="dashboard-footer">
     <span id="footer-meta"></span>
@@ -1982,6 +1982,7 @@ class Dashboard{
     this.buildV21Charts();
     this.buildV211Charts();  // v2.11: master telemetry + sector analysis (perf-mode)
     this.buildV212Charts();  // v2.12: optimal shift-point analysis (gear-force + crossings)
+    this.computeFleetBaselines();  // v2.16: fleet baselines for per-drive-vs-fleet overlays
     this.bindDriveChip();
     this.buildSmallMultiples();
     // v2.13: rows are now lazy-loaded. Fetch the initially-selected drive's
@@ -2675,18 +2676,35 @@ class Dashboard{
     this.charts.speedHist=new Chart(document.getElementById('speedHistChart'),{
       type:'bar',
       data:{labels:['0–10','10–20','20–30','30–40','40–50','50–60','60–70','70–80','80+'],
-        datasets:[{data:[],backgroundColor:COL.blue,borderRadius:4}]},
-      options:{plugins:{legend:{display:false},
-        tooltip:{callbacks:{label:(c)=>fmtDur(c.parsed.y)+' in band'}}},
+        datasets:[
+          {label:'This drive',data:[],backgroundColor:COL.blue,borderRadius:4,
+           borderWidth:0, order:2},
+          // v2.16: fleet norm overlay — dashed line scaled to this drive's duration
+          {label:'Fleet norm',type:'line',data:[],borderColor:'#1a1a2e',borderWidth:1.5,
+           borderDash:[6,4],pointRadius:3,pointBackgroundColor:'#1a1a2e',
+           fill:false,tension:0.1, order:1},
+        ]},
+      options:{plugins:{legend:{display:true,position:'top',labels:{usePointStyle:true,boxWidth:8,padding:8,font:{size:10}}},
+        tooltip:{callbacks:{label:(c)=>c.datasetIndex===0?
+          'this drive: '+fmtDur(c.parsed.y):
+          'fleet norm: '+fmtDur(c.parsed.y)+' (what a typical drive of this length would spend here)'}}},
         scales:{x:{grid:{display:false},title:{display:true,text:'Speed band (mph)'}},
           y:{beginAtZero:true,title:{display:true,text:'Time in band (sec)'}}}}
     });
     this.charts.rpmHist=new Chart(document.getElementById('rpmHistChart'),{
       type:'bar',
       data:{labels:['idle (<1k)','1–2k','2–3k','3–4k','4–5k','5k+'],
-        datasets:[{data:[],backgroundColor:COL.green,borderRadius:4}]},
-      options:{plugins:{legend:{display:false},
-        tooltip:{callbacks:{label:(c)=>fmtDur(c.parsed.y)+' in band'}}},
+        datasets:[
+          {label:'This drive',data:[],backgroundColor:COL.green,borderRadius:4,
+           borderWidth:0, order:2},
+          {label:'Fleet norm',type:'line',data:[],borderColor:'#1a1a2e',borderWidth:1.5,
+           borderDash:[6,4],pointRadius:3,pointBackgroundColor:'#1a1a2e',
+           fill:false,tension:0.1, order:1},
+        ]},
+      options:{plugins:{legend:{display:true,position:'top',labels:{usePointStyle:true,boxWidth:8,padding:8,font:{size:10}}},
+        tooltip:{callbacks:{label:(c)=>c.datasetIndex===0?
+          'this drive: '+fmtDur(c.parsed.y):
+          'fleet norm: '+fmtDur(c.parsed.y)+' (what a typical drive of this length would spend here)'}}},
         scales:{x:{grid:{display:false},title:{display:true,text:'RPM band'}},
           y:{beginAtZero:true,title:{display:true,text:'Time in band (sec)'}}}}
     });
@@ -2761,10 +2779,19 @@ class Dashboard{
     this.charts.gearHist=new Chart(document.getElementById('gearHistChart'),{
       type:'bar',
       data:{labels:['1st','2nd','3rd','4th','5th','6th','unknown'],
-        datasets:[{data:[0,0,0,0,0,0,0],borderRadius:5,
-          backgroundColor:[GEAR_COLOR[1],GEAR_COLOR[2],GEAR_COLOR[3],GEAR_COLOR[4],GEAR_COLOR[5],GEAR_COLOR[6],COL.grey]}]},
-      options:{plugins:{legend:{display:false},
-        tooltip:{callbacks:{label:(c)=>fmtDur(c.parsed.y)+' in '+c.label}}},
+        datasets:[
+          {label:'This drive',data:[0,0,0,0,0,0,0],borderRadius:5,
+           backgroundColor:[GEAR_COLOR[1],GEAR_COLOR[2],GEAR_COLOR[3],GEAR_COLOR[4],GEAR_COLOR[5],GEAR_COLOR[6],COL.grey],
+           borderWidth:0, order:2},
+          // v2.16: fleet proportional overlay
+          {label:'Fleet norm',type:'line',data:[],borderColor:'#1a1a2e',borderWidth:1.5,
+           borderDash:[6,4],pointRadius:3,pointBackgroundColor:'#1a1a2e',
+           fill:false,tension:0.1, order:1},
+        ]},
+      options:{plugins:{legend:{display:true,position:'top',labels:{usePointStyle:true,boxWidth:8,padding:8,font:{size:10}}},
+        tooltip:{callbacks:{label:(c)=>c.datasetIndex===0?
+          'this drive: '+fmtDur(c.parsed.y)+' in '+c.label:
+          'fleet norm: '+fmtDur(c.parsed.y)+' (what a typical drive would spend)'}}},
         scales:{x:{grid:{display:false},title:{display:true,text:'Gear'}},
           y:{beginAtZero:true,title:{display:true,text:'Time in gear (seconds)'}}}}
     });
@@ -2786,12 +2813,16 @@ class Dashboard{
       type:'bar',
       data:{labels:['1\u21922','2\u21923','3\u21924','4\u21925','5\u21926'],
         datasets:[
-          {label:'Avg shift RPM',data:[0,0,0,0,0],borderRadius:5,
-            backgroundColor:[GEAR_COLOR[1],GEAR_COLOR[2],GEAR_COLOR[3],GEAR_COLOR[4],GEAR_COLOR[5]]},
+          {label:'Avg shift RPM (this drive)',data:[0,0,0,0,0],borderRadius:5,
+            backgroundColor:[GEAR_COLOR[1],GEAR_COLOR[2],GEAR_COLOR[3],GEAR_COLOR[4],GEAR_COLOR[5]],
+            order:3},
           {label:'Performance target',type:'line',data:[6500,6500,6500,6500,6500],
-            borderColor:'#e63946',borderWidth:1.5,borderDash:[5,4],pointRadius:0,fill:false},
+            borderColor:'#e63946',borderWidth:1.5,borderDash:[5,4],pointRadius:0,fill:false, order:1},
           {label:'Sport target',type:'line',data:[],
-            borderColor:'#e9a000',borderWidth:1.5,borderDash:[5,4],pointRadius:0,fill:false}
+            borderColor:'#e9a000',borderWidth:1.5,borderDash:[5,4],pointRadius:0,fill:false, order:1},
+          // v2.16: fleet median shift-out RPM per pair
+          {label:'Fleet median',type:'line',data:[],borderColor:'#1a1a2e',borderWidth:2,
+            borderDash:[8,4],pointRadius:5,pointBackgroundColor:'#1a1a2e',fill:false, order:2}
         ]},
       options:{plugins:{legend:{display:true,position:'top',labels:{usePointStyle:true,boxWidth:8,padding:12,font:{size:11}}},
         tooltip:{callbacks:{label:(c)=>c.dataset.label+': '+Math.round(c.parsed.y).toLocaleString()+' RPM'}}},
@@ -3070,8 +3101,27 @@ class Dashboard{
     f.forEach(r=>{
       for(let i=0;i<9;i++){if(r.spd>=edges[i]&&r.spd<edges[i+1]){sums[i]+=(r.dur||0);break;}}
     });
-    this.charts.speedHist.data.datasets[0].data=sums.map(s=>+s.toFixed(1));
-    this.charts.speedHist.update();
+    const c=this.charts.speedHist;
+    c.data.datasets[0].data=sums.map(s=>+s.toFixed(1));
+
+    // v2.16: fleet norm overlay scaled to this drive's total duration
+    const total=sums.reduce((a,b)=>a+b,0);
+    const baseline=(this.fleetBaseline&&this.fleetBaseline.spdFrac)||[];
+    const norm=baseline.map(frac=>+(frac*total).toFixed(1));
+    if(c.data.datasets[1]) c.data.datasets[1].data=norm;
+    // Highlight bars that differ >25% from fleet norm
+    const bw=sums.map((v,i)=>{
+      const n=norm[i]||0;
+      return (n>0 && Math.abs((v-n)/n)>=0.25) ? 2 : 0;
+    });
+    const bc=sums.map((v,i)=>{
+      const n=norm[i]||0;
+      if(n<=0||Math.abs((v-n)/n)<0.25) return 'transparent';
+      return v>n ? '#1a1a2e' : '#e63946';
+    });
+    c.data.datasets[0].borderColor=bc;
+    c.data.datasets[0].borderWidth=bw;
+    c.update();
   }
 
   updateRpmHist(){
@@ -3086,6 +3136,23 @@ class Dashboard{
       for(let i=0;i<6;i++){if(r.rpm>=edges[i]&&r.rpm<edges[i+1]){sums[i]+=(r.dur||0);break;}}
     });
     c.data.datasets[0].data=sums.map(s=>+s.toFixed(1));
+
+    // v2.16: fleet norm overlay
+    const total=sums.reduce((a,b)=>a+b,0);
+    const baseline=(this.fleetBaseline&&this.fleetBaseline.rpmFrac)||[];
+    const norm=baseline.map(frac=>+(frac*total).toFixed(1));
+    if(c.data.datasets[1]) c.data.datasets[1].data=norm;
+    const bw=sums.map((v,i)=>{
+      const n=norm[i]||0;
+      return (n>0 && Math.abs((v-n)/n)>=0.25) ? 2 : 0;
+    });
+    const bc=sums.map((v,i)=>{
+      const n=norm[i]||0;
+      if(n<=0||Math.abs((v-n)/n)<0.25) return 'transparent';
+      return v>n ? '#1a1a2e' : '#e63946';
+    });
+    c.data.datasets[0].borderColor=bc;
+    c.data.datasets[0].borderWidth=bw;
     c.update();
   }
 
@@ -3167,7 +3234,30 @@ class Dashboard{
       const idx=(g==null)?6:g-1;
       sums[idx]+=(r.dur||0);
     }
+    const total=sums.reduce((a,b)=>a+b,0);
     c.data.datasets[0].data=sums.map(s=>+s.toFixed(1));
+
+    // v2.16: fleet norm overlay — what a typical drive of this duration would spend per gear
+    const baseline=(this.fleetBaseline&&this.fleetBaseline.gearFrac)||[];
+    const norm=baseline.map(frac=>+(frac*total).toFixed(1));
+    if(c.data.datasets[1]) c.data.datasets[1].data=norm;
+
+    // Highlight bars where drive differs materially from fleet norm
+    const colors=[GEAR_COLOR[1],GEAR_COLOR[2],GEAR_COLOR[3],GEAR_COLOR[4],GEAR_COLOR[5],GEAR_COLOR[6],COL.grey];
+    const borderColors=sums.map((v,i)=>{
+      const n=norm[i]||0;
+      if(n<=0) return 'transparent';
+      const delta=(v-n)/n;
+      if(Math.abs(delta)<0.25) return 'transparent';
+      return delta>0 ? '#1a1a2e' : '#e63946';
+    });
+    const borderWidths=sums.map((v,i)=>{
+      const n=norm[i]||0;
+      if(n<=0||Math.abs((v-n)/n)<0.25) return 0;
+      return 2;
+    });
+    c.data.datasets[0].borderColor=borderColors;
+    c.data.datasets[0].borderWidth=borderWidths;
     c.update();
   }
   updateShiftSection(){
@@ -3252,6 +3342,26 @@ class Dashboard{
     c.data.datasets[0].data=avgs.map(v=>v==null?null:Math.round(v));
     // Sport target lands at SPOOL_RPM (2200) in next gear
     c.data.datasets[2].data=[1,2,3,4,5].map(g=>idealSportShiftRpm(g));
+    // v2.16: fleet median shift RPM overlay per pair
+    const fleetMed=(this.fleetBaseline&&this.fleetBaseline.shiftMedian)||[];
+    if(c.data.datasets[3]) c.data.datasets[3].data=fleetMed.map(v=>v==null?null:Math.round(v));
+
+    // Highlight bars when drive avg differs >15% from fleet median
+    const baseColors=[GEAR_COLOR[1],GEAR_COLOR[2],GEAR_COLOR[3],GEAR_COLOR[4],GEAR_COLOR[5]];
+    const borderColors=avgs.map((v,i)=>{
+      const m=fleetMed[i];
+      if(v==null||!m) return 'transparent';
+      const delta=(v-m)/m;
+      if(Math.abs(delta)<0.15) return 'transparent';
+      return delta>0 ? '#1a1a2e' : '#e63946';
+    });
+    const borderWidths=avgs.map((v,i)=>{
+      const m=fleetMed[i];
+      if(v==null||!m||Math.abs((v-m)/m)<0.15) return 0;
+      return 2;
+    });
+    c.data.datasets[0].borderColor=borderColors;
+    c.data.datasets[0].borderWidth=borderWidths;
     c.update();
   }
 
@@ -3571,11 +3681,17 @@ class Dashboard{
     if (document.getElementById('gCircleChart')) {
       this.charts.gCircle = new Chart(document.getElementById('gCircleChart'), {
         type:'scatter',
-        data:{datasets:[{data:[], backgroundColor:[], pointRadius:2}]},
+        data:{datasets:[
+          // v2.16: fleet backdrop first (drawn behind) — pooled samples from all drives,
+          // shown very light grey to give context for "where does this drive sit?"
+          {label:'Fleet backdrop', data:[], backgroundColor:'rgba(120,130,145,0.15)',
+           pointRadius:1.8, borderWidth:0, order:2},
+          {label:'This drive', data:[], backgroundColor:[], pointRadius:2, order:1},
+        ]},
         options:{
           aspectRatio: 1,
-          plugins:{legend:{display:false},
-            tooltip:{callbacks:{label:p=>'lat '+p.parsed.x.toFixed(2)+' G   long '+p.parsed.y.toFixed(2)+' G'}}},
+          plugins:{legend:{display:true, position:'top', labels:{usePointStyle:true,boxWidth:8,padding:8,font:{size:10}}},
+            tooltip:{callbacks:{label:p=>(p.datasetIndex===0?'fleet':'this drive')+' · lat '+p.parsed.x.toFixed(2)+' G   long '+p.parsed.y.toFixed(2)+' G'}}},
           scales:{
             x:{type:'linear', title:{display:true, text:'Lateral G  (left ← → right)'},
                min:-1.2, max:1.2, grid:{color:'rgba(0,0,0,0.08)'}, ticks:{stepSize:0.5}},
@@ -3693,11 +3809,15 @@ class Dashboard{
         Math.hypot(r.ax, r.ay) < G_CAP_FTPS2
       );
       const samp = sample(pts, 1500);
-      this.charts.gCircle.data.datasets[0].data = samp.map(r => ({
+      // v2.16: dataset[0] is fleet backdrop (pre-populated from fleetBaseline),
+      // dataset[1] is this drive's samples (foreground)
+      this.charts.gCircle.data.datasets[0].data =
+        (this.fleetBaseline && this.fleetBaseline.gBackdrop) || [];
+      this.charts.gCircle.data.datasets[1].data = samp.map(r => ({
         x: r.ay / 32.174,
         y: r.ax / 32.174,
       }));
-      this.charts.gCircle.data.datasets[0].backgroundColor = samp.map(r => {
+      this.charts.gCircle.data.datasets[1].backgroundColor = samp.map(r => {
         const t = Math.max(0, Math.min(1, (r.thr || 0) / 100));
         const h = 130 - 130 * t;
         return 'hsl(' + h + ',75%,48%)';
@@ -4233,6 +4353,88 @@ class Dashboard{
     const s = [...arr].sort((a,b) => a - b);
     const m = Math.floor(s.length / 2);
     return s.length % 2 ? s[m] : (s[m-1] + s[m]) / 2;
+  }
+
+  // ==========================================================================
+  // v2.16: FLEET BASELINES for per-drive overlays.
+  // Pre-compute once at startup. Downstream per-drive charts overlay these
+  // so each per-drive view shows "you vs typical fleet" at a glance, with
+  // visual highlighting when the drive materially differs.
+  // ==========================================================================
+  computeFleetBaselines(){
+    // Per-drive aggregates are already in each d.agg (gearTime, spdHist, rpmHist,
+    // samples, shifts). Sum them.
+    const gearSum=[0,0,0,0,0,0,0];   // [g1..g6, unknown] matches drive chart order
+    const spdSum=[0,0,0,0,0,0,0,0,0];// 9 bins: 0-10,...,70-80,80+
+    const rpmSum=[0,0,0,0,0,0];      // 6 bins: idle<1k,1-2,2-3,3-4,4-5,5k+
+    this.drives.forEach(d=>{
+      const a=d.agg||{};
+      if(a.gearTime){
+        // agg.gearTime is [unknown, g1, g2, g3, g4, g5, g6]
+        for(let g=1;g<=6;g++) gearSum[g-1]+=a.gearTime[g]||0;
+        gearSum[6]+=a.gearTime[0]||0;
+      }
+      if(a.spdHist){
+        for(let i=0;i<8;i++) spdSum[i]+=a.spdHist[i]||0;
+        spdSum[8]+=(a.spdHist[8]||0)+(a.spdHist[9]||0)+(a.spdHist[10]||0);
+      }
+      if(a.rpmHist){
+        rpmSum[0]+=(a.rpmHist[0]||0)+(a.rpmHist[1]||0);
+        rpmSum[1]+=(a.rpmHist[2]||0)+(a.rpmHist[3]||0);
+        rpmSum[2]+=(a.rpmHist[4]||0)+(a.rpmHist[5]||0);
+        rpmSum[3]+=(a.rpmHist[6]||0)+(a.rpmHist[7]||0);
+        rpmSum[4]+=(a.rpmHist[8]||0)+(a.rpmHist[9]||0);
+        rpmSum[5]+=(a.rpmHist[10]||0)+(a.rpmHist[11]||0)+(a.rpmHist[12]||0);
+      }
+    });
+    const gearTot=gearSum.reduce((a,b)=>a+b,0);
+    const spdTot=spdSum.reduce((a,b)=>a+b,0);
+    const rpmTot=rpmSum.reduce((a,b)=>a+b,0);
+
+    // Fleet median shift-out RPM per gear pair
+    const byPair={};
+    this.allShifts().forEach(e=>{
+      if(e.toGear!==e.fromGear+1) return;
+      (byPair[e.fromGear]=byPair[e.fromGear]||[]).push(e.fromRpm||0);
+    });
+    const shiftMedian=[1,2,3,4,5].map(g=>{
+      const arr=byPair[g];
+      if(!arr||arr.length<2) return null;
+      const s=[...arr].sort((a,b)=>a-b);
+      return s[Math.floor(s.length/2)];
+    });
+
+    // Fleet samples for traction-circle backdrop (random sample up to N)
+    const gBackdrop=[];
+    const MAX=800;
+    outer: for(const d of this.drives){
+      const samples=(d.agg&&d.agg.samples)||[];
+      for(const s of samples){
+        if(s.ax==null||s.ay==null) continue;
+        const gx=s.ax/9.81, gy=s.ay/9.81;
+        if(Math.hypot(gx,gy)>1.5) continue;
+        gBackdrop.push({x:gy,y:gx});
+        if(gBackdrop.length>=MAX) break outer;
+      }
+    }
+
+    this.fleetBaseline={
+      gearFrac: gearSum.map(s=>gearTot>0?s/gearTot:0),
+      spdFrac:  spdSum.map(s=>spdTot>0?s/spdTot:0),
+      rpmFrac:  rpmSum.map(s=>rpmTot>0?s/rpmTot:0),
+      shiftMedian,
+      gBackdrop,
+    };
+  }
+
+  // v2.16 helper: given a drive value + fleet reference, return a highlight
+  // color for the bar when the drive materially differs (>25%).
+  _overlayHighlight(driveVal, fleetVal, baseColor){
+    if(!fleetVal||fleetVal<=0) return baseColor;
+    const delta=(driveVal-fleetVal)/fleetVal;
+    if(Math.abs(delta)<0.25) return baseColor;
+    // Mute the base color when drive is close to fleet; brighten when far
+    return delta>0 ? '#1a1a2e' : '#8b1a24';
   }
 
   // v2.15: NEW shift-bands tile. For each of the 5 upshift pairs, renders

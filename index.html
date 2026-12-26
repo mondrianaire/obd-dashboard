@@ -468,6 +468,132 @@ body.perf-mode .sector-table .slowest{color:var(--perf-red);}
 .dashboard-footer .caveat{display:block;margin-top:4px;font-style:italic;}
 /* --- Mobile redesign v1.2 ---------- */
 .mobile-tabs{display:none;}
+
+/* ===========================================================
+   v2.15: PERSISTENT 3-VIEW SELECTOR
+   ===========================================================
+   Replaces the old mobile-tabs Fleet/Drive switcher. Always
+   visible on all viewports. One of three views at a time:
+     - fleet       → All-drives overview (summary + fleet charts)
+     - drive       → Single-drive drilldown (per-drive charts)
+     - performance → F1 engineering telemetry aesthetic + perf-only tiles
+   The selected view is set via body.view-{name} class. */
+.view-selector{
+  display:flex;align-items:center;gap:4px;padding:5px;background:#fff;
+  border-radius:10px;margin-bottom:var(--gap);box-shadow:0 1px 3px rgba(0,0,0,.08);
+  position:sticky;top:0;z-index:50;
+}
+.view-selector button[data-view]{
+  padding:9px 16px;border:0;background:transparent;color:var(--text-secondary);
+  font-size:13px;font-weight:600;letter-spacing:.01em;cursor:pointer;border-radius:7px;
+  transition:background .12s,color .12s;
+}
+.view-selector button[data-view]:hover{background:#f1f3f5;color:var(--text-primary);}
+.view-selector button[data-view][aria-selected="true"]{
+  background:var(--blue);color:#fff;
+}
+.view-selector button[data-view="drive"][aria-selected="true"]{background:var(--amber);}
+.view-selector button[data-view="performance"][aria-selected="true"]{background:#1a1a2e;}
+.view-selector-filler{flex:1;}
+.view-selector-aux{
+  padding:7px 12px;border:1px solid #dee2e6;background:#fff;color:var(--text-secondary);
+  font-size:12px;font-weight:500;cursor:pointer;border-radius:6px;
+}
+.view-selector-aux:hover{border-color:#adb5bd;color:var(--text-primary);}
+.view-selector-aux.active{background:var(--amber);color:#fff;border-color:var(--amber);}
+
+/* View gating: hide non-selected sections. The Performance view reuses the
+   Drive section (same drive selection + charts), with perf-mode styling
+   applied and non-perf tiles hidden via existing .perf-hide / .perf-only. */
+body.view-fleet       .section.drive        {display:none !important;}
+body.view-drive       .section.fleet        {display:none !important;}
+body.view-performance .section.fleet        {display:none !important;}
+
+/* Hide the old Drive/Fleet mobile-tabs entirely; the view-selector replaces it */
+.mobile-tabs{display:none !important;}
+
+/* Perf-mode theming is applied on top of view-performance */
+body.view-performance{background:#000;}
+
+/* ===========================================================
+   v2.15: DEMOTED LOW-SIGNAL CHARTS
+   ===========================================================
+   Charts marked .demoted are hidden by default and only shown
+   when the user toggles "show all charts". */
+.demoted{display:none !important;}
+body.show-all .demoted{display:block !important;}
+/* Visible markdown when a demoted chart IS being shown, so the user knows
+   it's one of the ones we flagged as low-signal */
+body.show-all .demoted{position:relative;}
+body.show-all .demoted::before{
+  content:"low-signal (hidden by default)";
+  position:absolute;top:-10px;left:12px;
+  background:#f8d7da;color:#842029;font-size:10px;font-weight:600;
+  padding:1px 8px;border-radius:3px;z-index:2;
+}
+
+/* ===========================================================
+   v2.15: SHIFT BANDS tile — replaces gear-force crossings
+   ===========================================================
+   Each gear pair gets one horizontal "track" showing the RPM
+   range with colored bands for lugging / economy / wasteful /
+   performance zones. User's actual shift-out distribution
+   overlaid as a tick (median) + block (p25-p75). */
+.shift-bands{padding:4px 0;}
+.sb-pair{
+  display:grid;grid-template-columns:48px 1fr 220px;align-items:center;
+  gap:12px;padding:10px 6px;border-top:1px solid #f0f2f5;
+}
+.sb-pair:first-child{border-top:0;}
+.sb-label{font-weight:700;color:var(--text-primary);font-size:14px;}
+.sb-track{
+  position:relative;height:36px;border-radius:5px;overflow:hidden;
+  background:#f8f9fa;border:1px solid #e9ecef;
+}
+.sb-band{position:absolute;top:0;bottom:0;}
+.sb-band.lug      {background:#fde0e0;}
+.sb-band.economy  {background:#d4ede8;}
+.sb-band.wasteful {background:#fdf0cd;}
+.sb-band.perf     {background:#eadcfc;}
+.sb-band-labels{position:absolute;inset:0;display:flex;align-items:flex-end;
+  pointer-events:none;font-size:9.5px;color:var(--text-secondary);
+  letter-spacing:.03em;text-transform:uppercase;padding:0 0 3px;}
+.sb-band-labels span{position:absolute;bottom:3px;padding:0 4px;white-space:nowrap;}
+.sb-range{
+  position:absolute;top:6px;bottom:6px;background:rgba(29,111,184,.3);
+  border:1px solid rgba(29,111,184,.55);border-radius:3px;z-index:2;
+}
+.sb-median{
+  position:absolute;top:3px;bottom:3px;width:3px;background:#1a1a2e;z-index:3;
+  box-shadow:0 0 0 1px rgba(255,255,255,.5);
+}
+.sb-median-label{
+  position:absolute;top:-16px;transform:translateX(-50%);
+  font-size:10px;font-weight:600;color:#1a1a2e;background:#fff;padding:0 4px;
+  border-radius:3px;white-space:nowrap;z-index:4;
+}
+.sb-redline{position:absolute;top:0;bottom:0;width:2px;background:#e63946;z-index:2;opacity:.8;}
+.sb-ruler{
+  position:relative;grid-column:2;height:16px;margin-left:60px;margin-right:220px;
+  margin-top:2px;margin-bottom:8px;font-size:10px;color:var(--text-secondary);
+}
+.sb-ruler span{position:absolute;transform:translateX(-50%);}
+.sb-stats{font-size:11.5px;color:var(--text-secondary);line-height:1.55;}
+.sb-stats .n{color:var(--text-primary);font-weight:600;}
+.sb-stats .pct{display:inline-block;padding:1px 5px;border-radius:3px;margin-right:3px;font-size:10.5px;}
+.sb-stats .pct.lug      {background:#fde0e0;color:#842029;}
+.sb-stats .pct.economy  {background:#d4ede8;color:#2a5f55;}
+.sb-stats .pct.wasteful {background:#fdf0cd;color:#8a6a00;}
+.sb-stats .pct.perf     {background:#eadcfc;color:#4c2d87;}
+
+/* Perf-mode theming for shift bands */
+body.perf-mode .sb-pair{border-top-color:#2b3541;}
+body.perf-mode .sb-label{color:var(--perf-cyan);font-family:var(--perf-mono);}
+body.perf-mode .sb-track{background:#111;border-color:#2b3541;}
+body.perf-mode .sb-median{background:var(--perf-cyan);}
+body.perf-mode .sb-median-label{background:#111;color:var(--perf-cyan);font-family:var(--perf-mono);}
+body.perf-mode .sb-stats{color:#b0b8c0;font-family:var(--perf-mono);}
+body.perf-mode .sb-stats .n{color:var(--perf-cyan);}
 .drive-chip{display:none;}
 .drive-sheet-backdrop{display:none;}
 .drive-sheet{display:none;}
@@ -671,9 +797,14 @@ body.perf-mode .sector-table .slowest{color:var(--perf-red);}
   <!-- v2.10: F1-style telemetry strip. Only visible when body.perf-mode is on. -->
   <div class="perf-telemetry-strip" id="perf-strip" aria-hidden="true"></div>
 
-  <nav class="mobile-tabs" id="mobile-tabs" role="tablist" aria-label="View switcher">
-    <button data-tab="drive" role="tab" aria-selected="false">Drive</button>
-    <button data-tab="fleet" class="active" role="tab" aria-selected="true">Fleet</button>
+  <!-- v2.15: persistent top-level view selector. Three mutually-exclusive views;
+       the selector is always visible. Replaces the old mobile-only Fleet/Drive tabs. -->
+  <nav class="view-selector" id="view-selector" role="tablist" aria-label="Dashboard view">
+    <button data-view="fleet"       role="tab" aria-selected="true">All drives</button>
+    <button data-view="drive"       role="tab" aria-selected="false">Single drive</button>
+    <button data-view="performance" role="tab" aria-selected="false">Performance mode</button>
+    <span class="view-selector-filler"></span>
+    <button id="show-all-charts-btn" class="view-selector-aux" type="button" title="Toggle low-signal charts that are hidden by default">+ show all charts</button>
   </nav>
 
   <!-- ============================================================== -->
@@ -758,12 +889,12 @@ body.perf-mode .sector-table .slowest{color:var(--perf-red);}
 
     <div class="subtab-panel" data-subtab="engine" hidden>
       <section class="chart-row row-2">
-        <div class="chart-container">
+        <div class="chart-container demoted">
           <h3>Turbo character &mdash; all drives</h3>
           <div class="chart-note">Boost vs RPM across every drive. Color encodes throttle (green = light, red = WOT). This is the car's overall boost behaviour, not any single trip.</div>
           <div class="gradient-legend"><div class="label">Color: throttle position</div><div class="bar gradient-thr-bar"></div><div class="ticks"><span>0%</span><span>50%</span><span>WOT</span></div></div><div class="canvas-wrap"><canvas id="fleetBoostRpmChart"></canvas></div>
         </div>
-        <div class="chart-container">
+        <div class="chart-container demoted">
           <h3>Power curve &mdash; all drives</h3>
           <div class="chart-note">Derived engine power vs throttle position across every drive that logs both.</div>
           <div class="canvas-wrap"><canvas id="fleetPowerChart"></canvas></div>
@@ -773,12 +904,12 @@ body.perf-mode .sector-table .slowest{color:var(--perf-red);}
 
     <div class="subtab-panel" data-subtab="fuel" hidden>
       <section class="chart-row row-2">
-        <div class="chart-container">
+        <div class="chart-container demoted">
           <h3>Air/fuel character &mdash; all drives</h3>
           <div class="chart-note">A/F Actual vs throttle across drives that log wideband O2. Dashed line at 14.7 = stoichiometric. Below = rich, above = lean.</div>
           <div class="gradient-legend"><div class="label">Color: engine RPM</div><div class="bar gradient-rpm-bar"></div><div class="ticks"><span>low</span><span>mid</span><span>high</span></div></div><div class="canvas-wrap"><canvas id="fleetAfrChart"></canvas></div>
         </div>
-        <div class="chart-container">
+        <div class="chart-container demoted">
           <h3>Average fuel rate by throttle band &mdash; all drives</h3>
           <div class="chart-note">Pooled drink-rate at each throttle opening, across every drive with fuel data.</div>
           <div class="canvas-wrap"><canvas id="fleetFuelBandChart"></canvas></div>
@@ -813,34 +944,33 @@ body.perf-mode .sector-table .slowest{color:var(--perf-red);}
           <div class="canvas-wrap tall"><canvas id="fleetGearHistChart"></canvas></div>
         </div>
       </section>
-      <!-- v2.12: Optimal shift points (matched-speed acceleration crossing) -->
-      <section class="chart-row row-1" data-needs="imu">
-        <div class="chart-container" data-needs="imu">
-          <h3>Optimal shift points &mdash; where the next gear starts to pull harder</h3>
+      <!-- v2.15: NEW shift-bands tile. Replaces the v2.12 gear-force crossing
+           chart (6 overlapping noisy lines → chaotic). This version shows one
+           horizontal track per gear pair with color-banded harm/economy/
+           wasteful/perf zones + the user's own shift-out distribution overlaid.
+           Answers "am I shifting well?" in one glance. -->
+      <section class="chart-row row-1">
+        <div class="chart-container">
+          <h3>Your shift-out habits &mdash; per gear pair, vs harm/economy/perf zones</h3>
           <div class="chart-note">
-            The optimal upshift isn't the redline &mdash; it's the road speed where the next gear starts producing more forward acceleration than the current one. This chart pools every power-on sample (&gt;30% throttle) across all drives with IMU data, plots measured longitudinal G against road speed for each gear, and marks the speed where adjacent gears cross. That crossing is the theoretical optimal upshift for that pair. <strong>Direct IMU measurement</strong>, so no need for vehicle mass, drag, or dyno &mdash; every unknown cancels when comparing the same speed in two gears.
+            Each row = one upshift pair. The background bands mark the RPM zones:
+            <span style="background:#fde0e0;padding:0 5px;border-radius:3px;color:#842029;">lug (&lt;1500)</span>
+            <span style="background:#d4ede8;padding:0 5px;border-radius:3px;color:#2a5f55;">economy (1500-2200)</span>
+            <span style="background:#fdf0cd;padding:0 5px;border-radius:3px;color:#8a6a00;">wasteful (2200-3800)</span>
+            <span style="background:#eadcfc;padding:0 5px;border-radius:3px;color:#4c2d87;">performance (≥3800)</span>.
+            Your actual shift-out RPMs sit on top: <b>black tick</b> = median, <b>blue block</b> = p25-p75 range. The red line at 6500 is redline. Column on the right breaks down what % of your shifts fall in each zone.
           </div>
-          <div class="canvas-wrap tall" style="height:380px;"><canvas id="gearForceChart"></canvas></div>
-          <div class="chart-disabled-msg">Needs IMU data in enough drives (currently disabled &mdash; log a few drives with the IMU channel).</div>
-        </div>
-      </section>
-      <section class="chart-row row-1" data-needs="imu">
-        <div class="chart-container" data-needs="imu">
-          <h3>Where you actually shift vs where the crossings say you should</h3>
-          <div class="chart-note">
-            For each gear pair, the crossing speed becomes an "optimal upshift RPM in the outgoing gear." Compare that to your actual median shift-out RPM across all drives. Positive delta = you're shifting <em>earlier</em> than optimal (leaving power on the table when accelerating). Negative = you're revving past the crossing (which is fine or even preferable in higher regimes).
-          </div>
-          <div class="table-scroll" style="max-height:none;"><table class="optimal-shift-table" id="optimalShiftTable"></table></div>
-          <div class="chart-disabled-msg">Needs IMU + shift-detection data.</div>
+          <div class="shift-bands" id="shiftBands"></div>
+          <div class="chart-disabled-msg">Needs RPM + shift detection in enough drives.</div>
         </div>
       </section>
       <section class="chart-row row-2">
-        <div class="chart-container">
+        <div class="chart-container demoted">
           <h3>Shift regime mix &mdash; all drives</h3>
           <div class="chart-note">Every upshift detected across the dataset, pooled by regime. Dominant slice = your habitual shifting style.</div>
           <div class="canvas-wrap"><canvas id="fleetShiftRegimeChart"></canvas></div>
         </div>
-        <div class="chart-container">
+        <div class="chart-container demoted">
           <h3>Avg shift-out RPM by gear pair &mdash; all drives</h3>
           <div class="chart-note">Pooled average across every drive. Same target reference lines as the per-drive view.</div>
           <div class="canvas-wrap"><canvas id="fleetShiftPairChart"></canvas></div>
@@ -854,12 +984,12 @@ body.perf-mode .sector-table .slowest{color:var(--perf-red);}
         </div>
       </section>
       <section class="chart-row row-2">
-        <div class="chart-container">
+        <div class="chart-container demoted">
           <h3>Economy regime mix &mdash; all drives</h3>
           <div class="chart-note">Pooled across the fleet. Dominant slice = your habitual landing zone.</div>
           <div class="canvas-wrap"><canvas id="fleetEconRegimeChart"></canvas></div>
         </div>
-        <div class="chart-container">
+        <div class="chart-container demoted">
           <h3>Economy shift-out by gear pair &mdash; all drives</h3>
           <div class="chart-note">Fleet average. Green band = BSFC sweet spot.</div>
           <div class="canvas-wrap"><canvas id="fleetEconPairChart"></canvas></div>
@@ -967,7 +1097,7 @@ body.perf-mode .sector-table .slowest{color:var(--perf-red);}
         </div>
       </section>
       <section class="chart-row row-1">
-        <div class="chart-container" data-needs="alt">
+        <div class="chart-container demoted" data-needs="alt">
           <h3>Elevation profile &mdash; this drive</h3>
           <div class="chart-note">GPS altitude over the drive. Hills correlate with boost (uphill = sustained turbo load) and MPG (downhill = coast/regen).</div>
           <div class="canvas-wrap"><canvas id="altChart"></canvas></div>
@@ -1114,7 +1244,7 @@ body.perf-mode .sector-table .slowest{color:var(--perf-red);}
         </div>
       </section>
       <section class="chart-row row-1">
-        <div class="chart-container" data-needs="stft">
+        <div class="chart-container demoted" data-needs="stft">
           <h3>Fuel trim stability &mdash; this drive</h3>
           <div class="chart-note">Short-term (thin) and long-term (thick) fuel trims, Bank 1. STFT oscillates as the ECU corrects closed-loop AFR; LTFT is the running average. <strong>&plusmn;5% band</strong> shaded; outside that suggests sensor drift or vacuum leak.</div>
           <div class="canvas-wrap tall"><canvas id="ftChart"></canvas></div>
@@ -1130,7 +1260,7 @@ body.perf-mode .sector-table .slowest{color:var(--perf-red);}
         </div>
       </section>
       <section class="chart-row row-1">
-        <div class="chart-container" data-needs="fuel">
+        <div class="chart-container demoted" data-needs="fuel">
           <h3>Instant MPG over time &mdash; this drive</h3>
           <div class="chart-note">Live fuel economy through the drive (speed &divide; fuel rate). The shaded band shows the EA888's efficient cruise zone (35-55 mpg). Spikes above are coasting; deep dips are idle and WOT.</div>
           <div class="canvas-wrap"><canvas id="mpgChart"></canvas></div>
@@ -1171,7 +1301,7 @@ body.perf-mode .sector-table .slowest{color:var(--perf-red);}
         </div>
       </section>
       <section class="table-section">
-        <h3>Per-second detail</h3>
+        <h3 data-demoted-tag="1">Per-second detail (low-signal — hidden by default)</h3>
         <div class="chart-note">1 Hz buckets from the source log. Click any header to sort.</div>
         <div class="table-scroll"><table class="data-table" id="detailTable"></table></div>
       </section>
@@ -1184,13 +1314,13 @@ body.perf-mode .sector-table .slowest{color:var(--perf-red);}
         </div>
       </section>
       <section class="chart-row row-2">
-        <div class="chart-container" data-needs="railPsi">
+        <div class="chart-container demoted" data-needs="railPsi">
           <h3>Fuel rail pressure over time &mdash; this drive</h3>
           <div class="chart-note">Direct-injection fuel rail pressure (psi) over the drive. Healthy EA888 sweep: ~600 psi at idle, climbing to ~3000 psi under load. Sustained low pressure under demand = HPFP weakness or pressure regulator fault.</div>
           <div class="canvas-wrap"><canvas id="railChart"></canvas></div>
           <div class="chart-disabled-msg">No fuel rail pressure channel in this drive.</div>
         </div>
-        <div class="chart-container" data-needs="catTemp">
+        <div class="chart-container demoted" data-needs="catTemp">
           <h3>Catalyst temperature &mdash; this drive</h3>
           <div class="chart-note">Catalyst temperature (B1S1) through the drive. Light-off ~600 &deg;F; normal operating 1000-1500 &deg;F. Sustained high temps under cruise can indicate misfires dumping unburnt fuel into the cat.</div>
           <div class="canvas-wrap"><canvas id="catChart"></canvas></div>
@@ -1222,7 +1352,7 @@ body.perf-mode .sector-table .slowest{color:var(--perf-red);}
         </div>
       </section>
       <section class="chart-row row-2" data-needs="rpm">
-        <div class="chart-container" data-needs="rpm">
+        <div class="chart-container demoted" data-needs="rpm">
           <h3>Shift regime mix &mdash; this drive</h3>
           <div class="chart-note">How this drive&rsquo;s upshifts distribute across the three regimes.</div>
           <div class="canvas-wrap"><canvas id="shiftRegimeChart"></canvas></div>
@@ -1274,13 +1404,13 @@ body.perf-mode .sector-table .slowest{color:var(--perf-red);}
         </div>
       </section>
       <section class="chart-row row-2" data-needs="rpm">
-        <div class="chart-container" data-needs="rpm">
+        <div class="chart-container demoted" data-needs="rpm">
           <h3>Economy regime mix &mdash; this drive</h3>
           <div class="chart-note">Same shifts as above, classified by economy/BSFC criteria. Green = ideal cruise economy; red = lugging (harmful); amber = late (wasteful); purple = high-rev (pure performance).</div>
           <div class="canvas-wrap"><canvas id="econRegimeChart"></canvas></div>
           <div class="chart-disabled-msg">No shifts detected.</div>
         </div>
-        <div class="chart-container" data-needs="rpm">
+        <div class="chart-container demoted" data-needs="rpm">
           <h3>Economy shift-out RPM by gear pair &mdash; this drive</h3>
           <div class="chart-note">Bars show your actual avg shift-out RPM per pair. <strong>Green band</strong> = where you should shift OUT of fromGear so that landing in the next gear falls in the BSFC sweet spot.</div>
           <div class="canvas-wrap"><canvas id="econPairChart"></canvas></div>
@@ -1289,7 +1419,7 @@ body.perf-mode .sector-table .slowest{color:var(--perf-red);}
       </section>
 
 
-  <div class="version-badge" title="Dashboard build">v2.14.1 · build 2026-12-25 · 101 drives</div>
+  <div class="version-badge" title="Dashboard build">v2.15 · build 2026-12-25 · 101 drives</div>
 
   <footer class="dashboard-footer">
     <span id="footer-meta"></span>
@@ -1314,10 +1444,38 @@ const RAW = window.RAW;
 // so the theme is baked into charts at instantiation. Toggle
 // triggers a full page reload to guarantee a clean re-theme.
 // =========================================================
-const PERF_KEY = 'obd.perfMode';
-const PERF_MODE = (function(){
-  try { return localStorage.getItem(PERF_KEY) === '1'; } catch(e){ return false; }
+// =========================================================
+// v2.15: VIEW SELECTOR — fleet / drive / performance
+// Replaces the perf-mode-only toggle with a three-way selector.
+// When performance is selected, perf-mode styling is applied too.
+// Legacy `obd.perfMode` key migrated into `obd.view`.
+// =========================================================
+const VIEW_KEY = 'obd.view';
+const VIEW_OPTIONS = ['fleet', 'drive', 'performance'];
+const CURRENT_VIEW = (function(){
+  try {
+    let v = localStorage.getItem(VIEW_KEY);
+    if (!v) {
+      // migrate legacy perf-mode flag
+      const legacy = localStorage.getItem('obd.perfMode');
+      v = legacy === '1' ? 'performance' : 'fleet';
+      localStorage.setItem(VIEW_KEY, v);
+    }
+    if (!VIEW_OPTIONS.includes(v)) v = 'fleet';
+    return v;
+  } catch(e) { return 'fleet'; }
 })();
+document.body.classList.add('view-' + CURRENT_VIEW);
+
+// "Show all charts" toggle (reveals demoted low-signal tiles)
+const SHOW_ALL_KEY = 'obd.showAllCharts';
+const SHOW_ALL = (function(){
+  try { return localStorage.getItem(SHOW_ALL_KEY) === '1'; } catch(e){ return false; }
+})();
+if (SHOW_ALL) document.body.classList.add('show-all');
+
+const PERF_KEY = 'obd.perfMode';
+const PERF_MODE = CURRENT_VIEW === 'performance';
 if (PERF_MODE) {
   document.body.classList.add('perf-mode');
   // Chart.js defaults for the engineering-telemetry aesthetic
@@ -1343,15 +1501,16 @@ const COL = PERF_MODE
 
 // Wire up the toggle button + populate the telemetry strip
 document.addEventListener('DOMContentLoaded', function(){
-  const btn = document.getElementById('perf-toggle-btn');
-  if (btn) {
-    btn.textContent = PERF_MODE ? '● Telemetry' : 'Perf mode';
-    btn.addEventListener('click', function(){
-      const nowOn = !PERF_MODE;
-      try { localStorage.setItem(PERF_KEY, nowOn ? '1' : '0'); } catch(e){}
-      // When entering perf-mode, land on Performance sub-tab (the "engine" key)
-      // so the user isn't stranded on a hidden Fuel/Health tab.
-      if (nowOn) {
+  // v2.15: three-way view selector (fleet / drive / performance)
+  document.querySelectorAll('.view-selector button[data-view]').forEach(b => {
+    const target = b.dataset.view;
+    b.setAttribute('aria-selected', target === CURRENT_VIEW ? 'true' : 'false');
+    b.addEventListener('click', () => {
+      if (target === CURRENT_VIEW) return;
+      try { localStorage.setItem(VIEW_KEY, target); } catch(e){}
+      // Entering performance: force Performance sub-tab so the user isn't
+      // stranded on a sub-tab whose content is all hidden.
+      if (target === 'performance') {
         try {
           localStorage.setItem('obd.subtab.fleet', 'engine');
           localStorage.setItem('obd.subtab.drive', 'engine');
@@ -1359,7 +1518,23 @@ document.addEventListener('DOMContentLoaded', function(){
       }
       location.reload();
     });
+  });
+
+  // v2.15: "+ show all charts" toggle
+  const showAllBtn = document.getElementById('show-all-charts-btn');
+  if (showAllBtn) {
+    showAllBtn.classList.toggle('active', SHOW_ALL);
+    showAllBtn.textContent = SHOW_ALL ? '− hide low-signal charts' : '+ show all charts';
+    showAllBtn.addEventListener('click', () => {
+      const next = !SHOW_ALL;
+      try { localStorage.setItem(SHOW_ALL_KEY, next ? '1' : '0'); } catch(e){}
+      location.reload();
+    });
   }
+
+  // Keep legacy perf-mode toggle button hidden (view selector replaces it)
+  const btn = document.getElementById('perf-toggle-btn');
+  if (btn) { btn.style.display = 'none'; }
   // Populate the F1 telemetry strip when perf-mode is active
   if (PERF_MODE) {
     const strip = document.getElementById('perf-strip');
@@ -4048,58 +4223,9 @@ class Dashboard{
   // resistance, driveline efficiency) is identical on both sides and drops
   // out. We use direct IMU ax so we avoid the doc's speed-quantization gotcha.
   // ==========================================================================
-  buildV212Charts(){
-    const el = document.getElementById('gearForceChart');
-    if (!el) return;
-    // Six line datasets, one per gear, plus a crossings scatter overlay.
-    const GEAR_COLORS = ['#e63946','#e9a000','#2a9d8f','#1d6fb8','#7c3aed','#0891b2'];
-    const datasets = [];
-    for (let g = 1; g <= 6; g++) {
-      datasets.push({
-        label: 'Gear ' + g,
-        data: [],
-        borderColor: GEAR_COLORS[g-1],
-        backgroundColor: GEAR_COLORS[g-1] + '22',
-        borderWidth: 2, pointRadius: 2, tension: 0.25,
-        parsing: false, yAxisID: 'y',
-      });
-    }
-    // Crossings dataset (scatter of adjacent-gear crossing points)
-    datasets.push({
-      label: 'Crossings (optimal upshift)',
-      data: [], type: 'scatter',
-      borderColor: '#111', backgroundColor: '#FFD700',
-      borderWidth: 2, pointRadius: 8, pointHoverRadius: 10,
-      pointStyle: 'circle', parsing: false, yAxisID: 'y',
-    });
-    this.charts.gearForce = new Chart(el, {
-      type: 'line',
-      data: { datasets },
-      options: {
-        responsive: true, maintainAspectRatio: false, animation: false,
-        interaction: { mode: 'nearest', intersect: false, axis: 'x' },
-        plugins: {
-          legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } },
-          tooltip: {
-            callbacks: {
-              title: (items) => 'Speed: ' + items[0].parsed.x.toFixed(0) + ' mph',
-              label: (item) => item.dataset.label + ':  ' + item.parsed.y.toFixed(3) + ' G',
-            }
-          }
-        },
-        scales: {
-          x: {
-            type: 'linear', title: { display: true, text: 'Road speed (mph)' },
-            ticks: { stepSize: 10 },
-          },
-          y: {
-            title: { display: true, text: 'Measured longitudinal acceleration (G)' },
-            beginAtZero: false,
-          },
-        }
-      }
-    });
-  }
+  // v2.15: replaces the v2.12 gear-force chart (6 overlapping noisy lines).
+  // No Chart.js here - renders a semantic HTML "shift bands" tile directly.
+  buildV212Charts(){ /* no-op; render is in updateV212Charts */ }
 
   // Median helper
   _median(arr){
@@ -4109,162 +4235,100 @@ class Dashboard{
     return s.length % 2 ? s[m] : (s[m-1] + s[m]) / 2;
   }
 
+  // v2.15: NEW shift-bands tile. For each of the 5 upshift pairs, renders
+  // a horizontal track with background bands marking the lug/economy/
+  // wasteful/performance RPM zones, plus the user's own distribution
+  // (p25/p50/p75) overlaid. Readable in one glance — answers "am I
+  // shifting well?" without needing to parse a chaotic Chart.js plot.
   updateV212Charts(){
-    if (!this.charts.gearForce) return;
-    // ---- Pool ax across all drives with IMU + gear-inferrable rows ----
-    const BAND = 2;      // 2-mph bins
-    const MIN_THR = 30;  // power-on samples only
-    const MIN_SAMPLES_PER_BIN = 4;
-    const buckets = {1:{}, 2:{}, 3:{}, 4:{}, 5:{}, 6:{}};
+    const root = document.getElementById('shiftBands');
+    if (!root) return;
 
-    // v2.13: use precomputed per-drive gearForce buckets instead of iterating
-    // raw rows (which are now lazy-loaded and not available fleet-wide).
-    this.drives.forEach(d => {
-      const gf = (d.agg && d.agg.gearForce) || {};
-      Object.keys(gf).forEach(key => {
-        const [g, bin] = key.split(',').map(Number);
-        if (!buckets[g]) return;
-        if (!buckets[g][bin]) buckets[g][bin] = [];
-        const [median, n] = gf[key];
-        // Preserve per-drive median with its sample count as weight
-        for (let i = 0; i < Math.min(n, 50); i++) buckets[g][bin].push(median);
-      });
-    });
-    // (The loop below still runs for any drive whose rows ARE loaded, but we
-    // use the precomputed buckets as the primary source. Keep the IIFE no-op.)
-    if (false) this.drives.forEach(d => {
-      const ch = d.channels || {};
-      if (!ch.imu || !ch.rpm) return;
-      const rows = d.rows || [];
-      for (const r of rows) {
-        if (r.ax == null || r.spd == null || r.rpm == null) continue;
-        if ((r.thr || 0) < MIN_THR) continue;
-        const g = inferGear(r.rpm, r.spd);
-        if (!g) continue;
-        const bin = Math.floor(r.spd / BAND) * BAND;
-        if (!buckets[g][bin]) buckets[g][bin] = [];
-        // ax is stored in m/s²; convert to G by /9.81
-        buckets[g][bin].push(r.ax / 9.81);
-      }
-    });
-
-    // Build per-gear median curves
-    const curves = {};
-    for (let g = 1; g <= 6; g++) {
-      const bins = Object.keys(buckets[g]).map(Number).sort((a, b) => a - b);
-      const curve = [];
-      for (const bin of bins) {
-        const samples = buckets[g][bin];
-        if (samples.length < MIN_SAMPLES_PER_BIN) continue;
-        curve.push({ x: bin, y: this._median(samples), n: samples.length });
-      }
-      curves[g] = curve;
-    }
-
-    // Update line datasets
-    for (let g = 1; g <= 6; g++) {
-      this.charts.gearForce.data.datasets[g-1].data = curves[g].map(p => ({x:p.x, y:p.y}));
-    }
-
-    // ---- Find crossings between adjacent gears ----
-    const crossings = [];  // [{shift, speed, ax}]
-    for (let g = 1; g <= 5; g++) {
-      const cur = curves[g], nxt = curves[g+1];
-      if (!cur.length || !nxt.length) continue;
-      // Map speeds -> ax for O(1) lookup
-      const curMap = new Map(cur.map(p => [p.x, p.y]));
-      const nxtMap = new Map(nxt.map(p => [p.x, p.y]));
-      const commonSpeeds = [...curMap.keys()].filter(s => nxtMap.has(s)).sort((a,b)=>a-b);
-      // Find first speed where nxt >= cur (i.e., next gear starts pulling harder)
-      let prevDelta = null;
-      let crossSpeed = null;
-      for (const s of commonSpeeds) {
-        const delta = nxtMap.get(s) - curMap.get(s);
-        if (prevDelta !== null && prevDelta < 0 && delta >= 0) {
-          // Linear-interp the exact crossing speed
-          const prevS = commonSpeeds[commonSpeeds.indexOf(s) - 1];
-          const t = -prevDelta / (delta - prevDelta);
-          crossSpeed = prevS + t * (s - prevS);
-          break;
-        }
-        prevDelta = delta;
-      }
-      // Fallback: if no sign change, use midpoint of overlap where delta is minimized
-      if (crossSpeed === null && commonSpeeds.length) {
-        const scored = commonSpeeds.map(s => ({s, d: Math.abs(nxtMap.get(s) - curMap.get(s))}));
-        scored.sort((a,b) => a.d - b.d);
-        crossSpeed = scored[0].s;
-      }
-      if (crossSpeed !== null) {
-        const yAt = curMap.get(Math.round(crossSpeed/BAND)*BAND) ??
-                     curMap.get(commonSpeeds[0]) ?? 0;
-        crossings.push({ shift: `${g}→${g+1}`, fromGear: g, speed: crossSpeed, ax: yAt });
-      }
-    }
-
-    // Mark crossings on the chart
-    this.charts.gearForce.data.datasets[6].data =
-      crossings.map(c => ({x: c.speed, y: c.ax}));
-    this.charts.gearForce.update();
-
-    // ---- Build the optimal-shift table ----
-    this.buildOptimalShiftTable(crossings);
-  }
-
-  buildOptimalShiftTable(crossings){
-    const tbl = document.getElementById('optimalShiftTable');
-    if (!tbl) return;
-    if (!crossings.length) {
-      tbl.innerHTML = '<tbody><tr><td>No crossings computable — not enough overlap between adjacent gears.</td></tr></tbody>';
-      return;
-    }
-
-    // v2.13: use precomputed shift events for the fleet-wide comparison
-    const events = this.allShifts();
-    const upshifts = events.filter(e => e.toGear === e.fromGear + 1);
+    // Collect every upshift the fleet has, grouped by pair
+    const events = this.allShifts().filter(e => e.toGear === e.fromGear + 1);
     const byPair = {};
-    for (const e of upshifts) {
-      const key = `${e.fromGear}→${e.toGear}`;
+    for (const e of events) {
+      const key = e.fromGear + '-' + e.toGear;
       (byPair[key] = byPair[key] || []).push(e.fromRpm);
     }
 
-    let html = '<thead><tr>'
-      + '<th>Shift</th>'
-      + '<th>Optimal upshift speed</th>'
-      + '<th>Optimal upshift RPM (leave)</th>'
-      + '<th>Your median leave RPM</th>'
-      + '<th>Delta</th>'
-      + '<th>n shifts</th>'
-      + '</tr></thead><tbody>';
+    const RPM_MAX = 6500;  // redline
+    const BANDS = [
+      {name:'lug',       from:0,    to:1500, cls:'lug',       label:'Lug'},
+      {name:'economy',   from:1500, to:2200, cls:'economy',   label:'Economy'},
+      {name:'wasteful',  from:2200, to:3800, cls:'wasteful',  label:'Wasteful'},
+      {name:'perf',      from:3800, to:RPM_MAX, cls:'perf',   label:'Performance'},
+    ];
+    const pct = (rpm) => Math.min(100, Math.max(0, (rpm / RPM_MAX) * 100));
 
-    for (const c of crossings) {
-      const gearInfo = GEAR_INFO.find(x => x.gear === c.fromGear);
-      // At crossing speed, the current-gear engine RPM is speed * ratio_center
-      const optimalRpm = Math.round(c.speed * gearInfo.center);
-      const actualArr = byPair[c.shift] || [];
-      const actualMed = actualArr.length ? this._median(actualArr) : null;
-      const delta = actualMed != null ? actualMed - optimalRpm : null;
+    const pctile = (arr, p) => {
+      if (!arr.length) return null;
+      const s = [...arr].sort((a,b) => a-b);
+      const idx = Math.min(s.length-1, Math.floor((s.length - 1) * p));
+      return s[idx];
+    };
+    const classifyZone = (rpm) => {
+      for (const b of BANDS) if (rpm < b.to) return b.cls;
+      return 'perf';
+    };
 
-      let deltaCls = 'dim', deltaTxt = '—';
-      if (delta !== null) {
-        deltaTxt = (delta > 0 ? '+' : '') + Math.round(delta) + ' RPM';
-        if (Math.abs(delta) < 200) deltaCls = 'delta-zero';
-        else if (delta < 0) deltaCls = 'delta-early';   // shifting below optimal
-        else deltaCls = 'delta-late';                    // shifting above optimal
+    const rows = [];
+    for (let g = 1; g <= 5; g++) {
+      const key = g + '-' + (g+1);
+      const arr = byPair[key] || [];
+      const n = arr.length;
+      let bandHtml = BANDS.map(b =>
+        `<div class="sb-band ${b.cls}" style="left:${pct(b.from)}%;width:${pct(b.to)-pct(b.from)}%;"></div>`
+      ).join('');
+      bandHtml += `<div class="sb-band-labels">
+        <span style="left:${pct(750)}%;">lug</span>
+        <span style="left:${pct(1850)}%;">economy</span>
+        <span style="left:${pct(3000)}%;">wasteful</span>
+        <span style="left:${pct(5150)}%;">perf</span>
+      </div>`;
+      bandHtml += `<div class="sb-redline" style="left:${pct(RPM_MAX)}%;"></div>`;
+
+      let overlayHtml = '';
+      let statsHtml = '';
+      if (n >= 3) {
+        const p25 = pctile(arr, 0.25);
+        const p50 = pctile(arr, 0.50);
+        const p75 = pctile(arr, 0.75);
+        overlayHtml += `<div class="sb-range" style="left:${pct(p25)}%;width:${pct(p75)-pct(p25)}%;"></div>`;
+        overlayHtml += `<div class="sb-median" style="left:calc(${pct(p50)}% - 1.5px);"></div>`;
+        overlayHtml += `<div class="sb-median-label" style="left:${pct(p50)}%;">${Math.round(p50).toLocaleString()} RPM</div>`;
+
+        // Zone breakdown
+        const counts = {lug:0, economy:0, wasteful:0, perf:0};
+        arr.forEach(rpm => counts[classifyZone(rpm)]++);
+        const pctOf = (k) => Math.round(100 * counts[k] / n);
+        const parts = [];
+        if (counts.lug)      parts.push(`<span class="pct lug">${pctOf('lug')}% lug</span>`);
+        if (counts.economy)  parts.push(`<span class="pct economy">${pctOf('economy')}% econ</span>`);
+        if (counts.wasteful) parts.push(`<span class="pct wasteful">${pctOf('wasteful')}% waste</span>`);
+        if (counts.perf)     parts.push(`<span class="pct perf">${pctOf('perf')}% perf</span>`);
+        statsHtml = `<span class="n">${n}</span> shifts · median ${Math.round(p50).toLocaleString()}<br>${parts.join(' ')}`;
+      } else if (n > 0) {
+        statsHtml = `<span class="n">${n}</span> shift${n>1?'s':''} (too few for distribution)`;
+      } else {
+        statsHtml = 'no shifts detected';
       }
 
-      html += '<tr>'
-        + `<td>${c.shift}</td>`
-        + `<td>${c.speed.toFixed(1)} mph</td>`
-        + `<td>${optimalRpm.toLocaleString()}</td>`
-        + `<td>${actualMed != null ? Math.round(actualMed).toLocaleString() : '<span class="dim">—</span>'}</td>`
-        + `<td class="${deltaCls}">${deltaTxt}</td>`
-        + `<td class="dim">${actualArr.length || 0}</td>`
-        + '</tr>';
+      rows.push(`<div class="sb-pair">
+        <div class="sb-label">${g}→${g+1}</div>
+        <div class="sb-track">${bandHtml}${overlayHtml}</div>
+        <div class="sb-stats">${statsHtml}</div>
+      </div>`);
     }
+    // Scale ruler at the bottom
+    const rulerTicks = [0, 1500, 2200, 3800, 5000, RPM_MAX];
+    const ruler = `<div class="sb-ruler" style="display:grid;grid-template-columns:48px 1fr 220px;gap:12px;">
+      <div></div>
+      <div style="position:relative;height:18px;">`
+      + rulerTicks.map(r => `<span style="position:absolute;left:${pct(r)}%;transform:translateX(-50%);font-size:10px;color:var(--text-secondary);">${r}</span>`).join('')
+      + `</div><div></div></div>`;
 
-    html += '</tbody>';
-    tbl.innerHTML = html;
+    root.innerHTML = rows.join('') + ruler;
   }
 
   buildSectorTable(rows){
